@@ -5,7 +5,7 @@ LaTeX bodies of the tables of the paper, from the CSV files in results/ (no comp
   tables/table_l96_time_body.tex    Table 4   Lorenz-96 (d = 40): time per step and of the analysis step of the PFs
   tables/table_d80_body.tex         Table 5   Lorenz-96 with d = 80: RMSE, time per step and of the analysis step
   tables/table_duplicates_body.tex  Table B1  duplicated particles in the merging groups
-  tables/tableC1_abs_body.tex       Table C1  as Table 3, Lorenz-96 with |x| observed
+  tables/tableC1_abs_body.tex       Table C1  as Table 3, Lorenz-96 with |x| observed (with the mean ESS of RMPF)
   tables/tableC3_smalln_body.tex    Table C3  as Table 3, small ensembles
 
 Table C2 (medians) is written by plot_rmse_vs_param.py and Table C4 (outlying particles) by
@@ -46,18 +46,32 @@ def cell(agg, method, N):
     return r"\rc{" + f"{b.rmse_mean:.3f}" + "}{" + sub + "}"
 
 
-def best_table(name, blocks, subdir="experiments"):
-    """blocks: [(benchmark key, title or None)]; consecutive blocks are separated by a rule."""
+def mean_ess(df, agg, method, N):
+    """Mean ESS (over steps after the warm-up and seeds) of a method at its best parameter."""
+    s = agg[(agg.method == method) & (agg.num_particles == N) & np.isfinite(agg.rmse_mean)]
+    if s.empty:
+        return "--"
+    b = s.loc[s.rmse_mean.idxmin()]
+    runs = df[(df.method == method) & (df.num_particles == N) & (df.param == b.param)]
+    return f"{runs.ess.mean():.0f}"
+
+
+def best_table(name, blocks, subdir="experiments", ess_method=None):
+    """blocks: [(benchmark key, title or None)]; consecutive blocks are separated by a rule.
+    ess_method: append a column with the mean ESS of this method at its best parameter."""
     out = []
     for i, (key, title) in enumerate(blocks):
-        agg = aggregate(read_runs(key, subdir))
+        df = read_runs(key, subdir)
+        agg = aggregate(df)
         if i:
             out.append(r"\middlehline")
         if title:
             out.append(r"\multicolumn{8}{l}{\textit{" + title + r"}} \\")
         for N in sorted(agg.num_particles.unique()):
-            out.append(f"{N} & " + " & ".join(cell(agg, m, N) for m, _, _ in METHODS) + r" \\")
-    write(name, HEADER + "\n\\middlehline\n" + "\n".join(out) + "\n")
+            ess = f" & {mean_ess(df, agg, ess_method, N)}" if ess_method else ""
+            out.append(f"{N} & " + " & ".join(cell(agg, m, N) for m, _, _ in METHODS) + ess + r" \\")
+    header = HEADER[:-3] + f" & ESS ({ess_method})" + r" \\" if ess_method else HEADER
+    write(name, header + "\n\\middlehline\n" + "\n".join(out) + "\n")
 
 
 def d80_table():
@@ -118,7 +132,7 @@ def main():
     l96_time_table()
     d80_table()
     duplicates_table()
-    best_table("tableC1_abs_body.tex", [("lorenz96_abs", None)])
+    best_table("tableC1_abs_body.tex", [("lorenz96_abs", None)], ess_method="RMPF")
     best_table("tableC3_smalln_body.tex", [("lorenz63", r"(a) Lorenz-63"), ("lorenz96", r"(b) Lorenz-96")],
                subdir="experiments_smalln")
 

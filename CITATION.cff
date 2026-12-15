@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software or data, please cite the paper and this repository."
 title: "RMPF: code, data and results for 'Improved Method for Merging Particle Filter Using Random Merging Coefficients'"
-version: 1.0.0
-date-released: 2026-11-21
+version: 1.1.0
+date-released: 2026-12-15
 license: MIT
 repository-code: "https://github.com/nhiramoto10363/RMPF"
 authors:

@@ -54,7 +54,11 @@ def main():
     finite = np.isfinite(df.rmse)
     top = 10 ** (np.log10(max(df.rmse[finite].max(), clim)) + 0.12)
     bottom = df.rmse[finite].min() / 1.25
-    colors = dict(zip(args.counts, plt.cm.viridis(np.linspace(0.0, 0.9, len(args.counts)))))
+    # categorical colours that all stand out against white (the light end of a sequential colormap does not)
+    palette = ["#2a78d6", "#eb6834", "#1baf7a", "#6250d6", "#e34948", "#008300"]
+    if len(args.counts) > len(palette):
+        raise SystemExit("at most %d values of N" % len(palette))
+    colors = dict(zip(args.counts, palette))
     offsets = dict(zip(args.counts, np.linspace(-1, 1, len(args.counts))))
 
     fig, axes = plt.subplots(1, len(PANELS), figsize=(3.4 * len(PANELS), 4.2 if args.paper else 3.9), sharey=True)
